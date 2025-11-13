@@ -1,0 +1,9 @@
+{
+  "supportedLocales": [
+    { "label": "English", "value": "EN" },
+    { "label": "German", "value": "DE" },
+    { "label": "Danish", "value": "DA" },
+    { "label": "Spanish", "value": "ES" },
+    { "label": "French", "value": "FR" }
+  ]
+}
