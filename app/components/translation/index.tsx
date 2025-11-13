@@ -3,12 +3,14 @@ import { Icon } from "../icon";
 import { useToast } from "../../contexts/toast";
 import { useLocale } from "../../contexts/locale";
 import { Input } from "../input";
+import { deleteDocument, updateDocument } from "../../utils/fetchHandler";
 
-export const TranslationRow = ({
+export const Translation = ({
   _id,
   translationKey,
   defaultTranslation,
   currentTranslation,
+  refreshTranslations,
 }) => {
   const { handleToast } = useToast();
   const { locale } = useLocale();
@@ -16,23 +18,27 @@ export const TranslationRow = ({
   const [newTranslation, setNewTranslation] =
     useState<string>(defaultTranslation);
 
-  const handleSaveTranslation = () => {
+  const handleSaveTranslation = async () => {
     setEditable(false);
-    handleTranslationUpdate();
-    handleToast(`Set "${translationKey}" as "${newTranslation}"`);
-  };
-
-  const handleTranslationUpdate = async () => {
-    const response = await fetch("/api/translations", {
-      method: "PUT",
-      body: JSON.stringify({
-        id: _id,
-        translation: newTranslation,
-        locale: locale,
-      }),
+    const response = await updateDocument({
+      locale: locale,
+      id: _id,
+      updatedTranslation: newTranslation,
     });
 
-    console.log(response);
+    if (response) {
+      handleToast(`Set "${translationKey}" as "${newTranslation}"`);
+      refreshTranslations();
+    }
+  };
+
+  const handleDeleteTranslation = async () => {
+    const response = await deleteDocument({ locale: locale, id: _id });
+
+    if (response) {
+      handleToast(`Deleted translation "${translationKey}"`);
+      refreshTranslations();
+    }
   };
 
   return (
@@ -86,7 +92,10 @@ export const TranslationRow = ({
           </span>
         </button>
 
-        <button className="relative cursor-pointer group">
+        <button
+          className="relative cursor-pointer group"
+          onClick={() => handleDeleteTranslation()}
+        >
           <Icon name="material-symbols:delete-outline-rounded" />
           <span className="z-40 absolute top-1/2 left-[125%] transform -translate-y-1/2 bg-black/80 text-white rounded whitespace-nowrap py-1 px-2 hidden group-hover:flex justify-center pointer-events-none">
             Delete

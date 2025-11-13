@@ -1,7 +1,7 @@
 import { useLocale } from "../contexts/locale";
 import type { Locale } from "../contexts/locale";
 
-export const Header = () => {
+export const Header = ({ config }) => {
   const { locale, setLocale } = useLocale();
 
   return (
@@ -12,11 +12,11 @@ export const Header = () => {
           className="bg-white px-4 py-2 rounded text-black"
           onChange={(e) => setLocale(e.target.value as Locale)}
         >
-          <option defaultValue value="en">
-            English
-          </option>
-          <option value="de"> German </option>
-          <option value="fr"> French </option>
+          {config.supportedLocales.map(({ label, value }) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
         </select>
       </div>
     </header>

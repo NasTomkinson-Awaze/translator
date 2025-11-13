@@ -4,7 +4,7 @@ import { Header } from "./composites/header";
 import { LocaleProvider } from "./contexts/locale";
 import { ToastProvider } from "./contexts/toast";
 import "./globals.css";
-import { useState } from "react";
+import Config from "./config.json";
 
 export default function RootLayout({
   children,
@@ -16,7 +16,7 @@ export default function RootLayout({
       <body className={`antialiased`}>
         <LocaleProvider>
           <ToastProvider>
-            <Header />
+            <Header config={Config} />
             {children}
           </ToastProvider>
         </LocaleProvider>

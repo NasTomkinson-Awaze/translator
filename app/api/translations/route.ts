@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { MongoClient, ObjectId } from "mongodb";
+import { MongoClient, ObjectId, ReadPreference } from "mongodb";
+
+import type { Locale } from "../types";
 
 const url = "mongodb://localhost:27017";
 const client = new MongoClient(url);
@@ -7,7 +9,11 @@ const client = new MongoClient(url);
 const db = client.db("awz_translations");
 
 export async function GET(request: NextRequest) {
-  const collection = db.collection(`en_translations`);
+  const locale: Locale = request.nextUrl.searchParams.get("locale");
+  const collection = db.collection(sanitizeTableName(locale), {
+    readPreference: ReadPreference.PRIMARY,
+    readConcern: { level: "majority" },
+  });
   const documents = await collection.find({}).toArray();
 
   return new NextResponse(
@@ -16,21 +22,22 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const { locale } = await request.json();
-  const collection = db.collection(
-    `${(locale ?? "en").toLowerCase()}_translations`
-  );
-  const documents = await collection.find({}).toArray();
-
-  console.log(documents);
+  const { locale, data }: { locale: Locale; data: Record<string, unknown> } =
+    await request.json();
+  const collection = db.collection(sanitizeTableName(locale));
+  const documents = await collection.insertOne(data);
 
   return new NextResponse(
     JSON.stringify({ success: true, translations: documents })
   );
 }
 
-export async function PUT(request: NextRequest) {
-  const { id, translation, locale } = await request.json();
+export async function PATCH(request: NextRequest) {
+  const {
+    id,
+    locale,
+    translation,
+  }: { id: any; locale: Locale; translation: any } = await request.json();
 
   if (!id || typeof translation !== "string") {
     return NextResponse.json(
@@ -41,6 +48,7 @@ export async function PUT(request: NextRequest) {
 
   // id must be a 24-hex string (common case). Bail if not valid.
   const idStr = String(id).trim();
+
   if (!ObjectId.isValid(idStr)) {
     return NextResponse.json(
       { error: "Invalid MongoDB ObjectId" },
@@ -48,31 +56,46 @@ export async function PUT(request: NextRequest) {
     );
   }
 
-  const collection = db.collection(
-    `${(locale ?? "en").toLowerCase()}_translations`
-  );
+  const collection = db.collection(sanitizeTableName(locale));
   const filter = { _id: new ObjectId(idStr) };
   const update = { $set: { currentTranslation: translation } };
 
   // Optional: confirm the doc exists first (useful for debugging)
-  const existing = await collection.findOne(filter);
-  if (!existing) {
+
+  const result = await collection.findOneAndUpdate(filter, update, {
+    returnDocument: "after",
+  });
+
+  return NextResponse.json(result);
+}
+
+export async function DELETE(request: NextRequest) {
+  const {
+    id,
+    locale,
+  }: {
+    id: any;
+    locale: Locale;
+  } = await request.json();
+
+  if (!id) {
+    return NextResponse.json({ error: "ID is required" });
+  }
+
+  const idStr = String(id).trim();
+  if (!ObjectId.isValid(idStr)) {
     return NextResponse.json(
-      { error: "Document not found for given _id" },
-      { status: 404 }
+      { error: "Invalid MongoDB ObjectId" },
+      { status: 400 }
     );
   }
 
-  const result = await collection.updateOne(filter, update);
+  const collection = db.collection(sanitizeTableName(locale));
+  const deletedDocument = collection.deleteOne({ _id: new ObjectId(idStr) });
 
-  // Helpful diagnostics
-  const { matchedCount, modifiedCount, acknowledged } = result;
-
-  console.log(result);
-
-  return NextResponse.json({
-    acknowledged,
-    matchedCount,
-    modifiedCount,
-  });
+  return new NextResponse(JSON.stringify({ success: true, documentId: id }));
 }
+
+const sanitizeTableName = (locale: Locale): string => {
+  return `${locale}_translations`;
+};
