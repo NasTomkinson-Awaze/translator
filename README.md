@@ -1,36 +1,55 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Translation manager
 
-## Getting Started
+![Next.js](https://img.shields.io/badge/Next.js-000000?style=for-the-badge&logo=nextdotjs&logoColor=white) ![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB) ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white) ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=for-the-badge&logo=tailwindcss&logoColor=white)
 
-First, run the development server:
+## Scope
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+This project is to facilitate the easy modification and creation of translation keys for all Awaze brands and locales.
+
+## Basic Architecture
+
+Front-end built using NextJS and TypeScript. Renders the translation dashboard as the initial Page found in `/app/page.tsx`
+
+### Contexts
+
+- **locale** - This contains the current locale of the translation set and a function to update the locale you're viewing.
+
+USAGE
+
+```
+import type { Locale } from "../contexts/locale";
+
+const func = () => {
+   const { locale, setLocale } = useLocale();
+   locale -> "EN" | "DE" | "FR" | "DA"
+   setLocale("EN" | "DE" | "FR" | "DA")
+}
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+- **toast** - This updates users on effects thier actions have had within the application. Every action a user takes should result in a new toast being shown.
+  Toast components will automatically disappear after 3000ms
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+USAGE
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```
+import { useToast } from "../contexts/toast";
 
-## Learn More
+const func = () => {
+  const { handleToast } = useToast();
+  handleToast("Toast message");
+}
+```
 
-To learn more about Next.js, take a look at the following resources:
+### API
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Currently there is no API infrastructure to handle external calls (I.e from the MFE's).
+There is an internal API which handles requests from user interaction with the translation dashboard.
+All API actions are locale specific and no action will effect any other locale translations.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+GET - Will receive all translations.
 
-## Deploy on Vercel
+PATCH (id, locale, newTranslation) => Upadates a specific translation.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+POST (locale, data) => Adds a new translation.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+DELETE (id, locale) => Deletes a translation.

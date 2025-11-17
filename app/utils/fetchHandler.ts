@@ -18,7 +18,6 @@ export const insertDocument = async ({
   locale: Locale;
   translation: {};
 }) => {
-  console.log(locale, translation);
   const response = await fetch("/api/translations", {
     method: "POST",
     body: JSON.stringify({ locale: locale, data: translation }),
